@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiket QR - QR Code Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --biru: #2b3fe0;
+    --kuning: #ffd23f;
+    --tinta: #101018;
+    --kertas: #fffdf6;
+    --abu: #6b6b78;
+    --judul: "Bricolage Grotesque", "Arial Black", sans-serif;
+    --isi: "DM Sans", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--biru);
+    background-image: radial-gradient(rgba(255,255,255,.13) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+    font-family: var(--isi);
+    color: var(--tinta);
+    padding: 32px 16px 48px;
+  }
+  header { max-width: 920px; margin: 0 auto 24px; color: white; }
+  header h1 { font-family: var(--judul); font-weight: 800; font-size: clamp(34px, 7vw, 58px); line-height: 1; margin: 0 0 10px; letter-spacing: -1px; }
+  header p { margin: 0; font-size: 17px; max-width: 46ch; opacity: .9; }
+
+  .tiket {
+    max-width: 920px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 340px;
+    background: var(--kertas);
+    border-radius: 18px;
+    box-shadow: 8px 8px 0 var(--tinta);
+    position: relative;
+  }
+  /* lubang sobekan tiket */
+  .tiket::before, .tiket::after {
+    content: ""; position: absolute; right: 340px; width: 34px; height: 34px;
+    background: var(--biru); border-radius: 50%; transform: translateX(50%);
+  }
+  .tiket::before { top: -17px; }
+  .tiket::after { bottom: -17px; }
+
+  .form { padding: 28px; }
+  .stub {
+    padding: 28px; text-align: center; border-left: 3px dashed var(--tinta);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: var(--kuning); border-radius: 0 18px 18px 0;
+  }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tabs button {
+    font: 700 14px var(--isi); padding: 9px 16px; border-radius: 99px; cursor: pointer;
+    border: 2px solid var(--tinta); background: transparent; color: var(--tinta);
+  }
+  .tabs button[aria-selected="true"] { background: var(--tinta); color: white; }
+
+  label { display: block; font-weight: 700; font-size: 14px; margin: 14px 0 6px; }
+  input[type="text"], input[type="password"], input[type="tel"], select, textarea {
+    width: 100%; padding: 11px 12px; font: 500 15px var(--isi);
+    border: 2px solid var(--tinta); border-radius: 10px; background: white; color: var(--tinta);
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid var(--biru); outline-offset: 2px; }
+  .panel[hidden] { display: none; }
+  .baris { display: flex; gap: 12px; }
+  .baris > div { flex: 1; }
+  input[type="color"] { width: 100%; height: 44px; border: 2px solid var(--tinta); border-radius: 10px; padding: 3px; background: white; cursor: pointer; }
+  .hint { font-size: 13px; color: var(--abu); margin: 6px 0 0; }
+
+  .utama {
+    width: 100%; margin-top: 22px; padding: 14px; font: 800 17px var(--judul); cursor: pointer;
+    background: var(--biru); color: white; border: 2px solid var(--tinta); border-radius: 12px;
+    box-shadow: 4px 4px 0 var(--tinta); transition: transform .1s, box-shadow .1s;
+  }
+  .utama:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--tinta); }
+
+  #kanvas { width: 220px; height: 220px; background: white; border: 3px solid var(--tinta); border-radius: 12px; padding: 10px; display: grid; place-items: center; }
+  #kanvas img, #kanvas canvas { max-width: 100%; height: auto; }
+  #kanvas .kosong { font-size: 14px; color: var(--abu); padding: 8px; }
+  .judul-stub { font: 800 20px var(--judul); margin: 0; }
+  .unduh { display: grid; gap: 8px; width: 100%; }
+  .unduh button {
+    padding: 11px; font: 700 15px var(--isi); cursor: pointer; border-radius: 10px;
+    border: 2px solid var(--tinta); background: white; color: var(--tinta);
+  }
+  .unduh button:hover:not(:disabled) { background: var(--tinta); color: white; }
+  .unduh button:disabled { opacity: .4; cursor: not-allowed; }
+  #pesan { min-height: 20px; font-size: 13px; font-weight: 700; margin: 0; }
+
+  input[type="file"] { width: 100%; font: 500 14px var(--isi); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font: 500 13px var(--isi); padding: 6px 12px; border-radius: 99px; cursor: pointer;
+    border: 2px solid var(--tinta); background: white; color: var(--tinta); max-width: 100%;
+  }
+  .chip:hover { background: var(--kuning); }
+  .kecil {
+    margin-top: 8px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 700 13px var(--isi); color: var(--biru); text-decoration: underline;
+  }
+
+  footer { max-width: 920px; margin: 32px auto 0; color: white; text-align: center; font-size: 15px; }
+  footer a { color: var(--kuning); font-weight: 700; }
+
+  @media (max-width: 760px) {
+    .tiket { grid-template-columns: 1fr; }
+    .tiket::before, .tiket::after { display: none; }
+    .stub { border-left: 0; border-top: 3px dashed var(--tinta); border-radius: 0 0 18px 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .utama { transition: none; } }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Tiket QR</h1>
+    <p>Ubah link, nomor WhatsApp, atau WiFi jadi QR Code. Unduh sebagai PNG atau PDF.</p>
+  </header>
+
+  <main class="tiket">
+    <section class="form">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="teks">Teks / Link</button>
+        <button role="tab" aria-selected="false" data-tab="wa">WhatsApp</button>
+        <button role="tab" aria-selected="false" data-tab="wifi">WiFi</button>
+        <button role="tab" aria-selected="false" data-tab="kontak">Kartu kontak</button>
+      </div>
+
+      <div class="panel" id="panel-teks">
+        <label for="teks">Teks atau link</label>
+        <textarea id="teks" placeholder="https://github.com/usernamekamu"></textarea>
+      </div>
+
+      <div class="panel" id="panel-wa" hidden>
+        <label for="wa-nomor">Nomor WhatsApp</label>
+        <input type="tel" id="wa-nomor" placeholder="081234567890">
+        <p class="hint">Awalan 0 otomatis jadi 62.</p>
+        <label for="wa-pesan">Pesan awal (opsional)</label>
+        <input type="text" id="wa-pesan" placeholder="Halo, saya mau tanya...">
+      </div>
+
+      <div class="panel" id="panel-wifi" hidden>
+        <label for="wifi-nama">Nama WiFi</label>
+        <input type="text" id="wifi-nama" placeholder="Nama jaringan">
+        <label for="wifi-sandi">Password</label>
+        <input type="text" id="wifi-sandi" placeholder="Password WiFi">
+        <label for="wifi-jenis">Keamanan</label>
+        <select id="wifi-jenis">
+          <option value="WPA">WPA/WPA2</option>
+          <option value="WEP">WEP</option>
+          <option value="nopass">Tanpa password</option>
+        </select>
+      </div>
+
+      <div class="panel" id="panel-kontak" hidden>
+        <label for="k-nama">Nama</label>
+        <input type="text" id="k-nama" placeholder="Nama lengkap">
+        <div class="baris">
+          <div><label for="k-hp">Nomor HP</label><input type="tel" id="k-hp" placeholder="081234567890"></div>
+          <div><label for="k-email">Email</label><input type="text" id="k-email" placeholder="nama@email.com"></div>
+        </div>
+        <label for="k-org">Perusahaan / instansi (opsional)</label>
+        <input type="text" id="k-org" placeholder="Nama instansi">
+        <p class="hint">Kalau di-scan, HP langsung menawarkan simpan kontak.</p>
+      </div>
+
+      <div class="baris">
+        <div><label for="warna">Warna QR</label><input type="color" id="warna" value="#101018"></div>
+        <div><label for="latar">Warna latar</label><input type="color" id="latar" value="#ffffff"></div>
+      </div>
+
+      <label for="logo">Logo di tengah QR (opsional)</label>
+      <input type="file" id="logo" accept="image/*">
+      <button class="kecil" id="hapus-logo" hidden>Hapus logo</button>
+
+      <button class="utama" id="buat">Cetak tiket QR</button>
+
+      <div id="riwayat-wrap" hidden>
+        <label>Riwayat (tersimpan di browser ini)</label>
+        <div id="riwayat" class="chips"></div>
+        <button class="kecil" id="hapus-riwayat">Hapus riwayat</button>
+      </div>
+    </section>
+
+    <aside class="stub">
+      <p class="judul-stub">Tiketmu</p>
+      <div id="kanvas"><span class="kosong">QR muncul di sini</span></div>
+      <p id="pesan" role="status"></p>
+      <div class="unduh">
+        <button id="png" disabled>Unduh PNG</button>
+        <button id="pdf" disabled>Unduh PDF</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    Dibuat oleh <strong>Badrol</strong> &copy; 2026 &middot;
+    <a href="https://github.com/aidhbadrol10-byte" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    let tabAktif = "teks";
+    let isiQR = "";
+    let jenisQR = "";
+    const $ = (id) => document.getElementById(id);
+
+    // pindah tab
+    document.querySelectorAll(".tabs button").forEach((tombol) => {
+      tombol.addEventListener("click", () => {
+        tabAktif = tombol.dataset.tab;
+        document.querySelectorAll(".tabs button").forEach((t) => t.setAttribute("aria-selected", t === tombol));
+        document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.id !== "panel-" + tabAktif));
+      });
+    });
+
+    function escapeWifi(s) {
+      return s.replace(/([\\;,:"])/g, "\\$1");
+    }
+
+    function ambilIsi() {
+      if (tabAktif === "teks") {
+        jenisQR = "Teks / Link";
+        return $("teks").value.trim();
+      }
+      if (tabAktif === "wa") {
+        jenisQR = "WhatsApp";
+        let nomor = $("wa-nomor").value.replace(/\D/g, "");
+        if (!nomor) return "";
+        if (nomor.startsWith("0")) nomor = "62" + nomor.slice(1);
+        const pesan = $("wa-pesan").value.trim();
+        return "https://wa.me/" + nomor + (pesan ? "?text=" + encodeURIComponent(pesan) : "");
+      }
+      if (tabAktif === "kontak") {
+        jenisQR = "Kartu kontak";
+        const nama = $("k-nama").value.trim();
+        if (!nama) return "";
+        const hp = $("k-hp").value.trim();
+        const email = $("k-email").value.trim();
+        const org = $("k-org").value.trim();
+        let v = "BEGIN:VCARD\nVERSION:3.0\nFN:" + nama + "\n";
+        if (org) v += "ORG:" + org + "\n";
+        if (hp) v += "TEL:" + hp + "\n";
+        if (email) v += "EMAIL:" + email + "\n";
+        return v + "END:VCARD";
+      }
+      jenisQR = "WiFi";
+      const nama = $("wifi-nama").value.trim();
+      if (!nama) return "";
+      const jenis = $("wifi-jenis").value;
+      const sandi = jenis === "nopass" ? "" : escapeWifi($("wifi-sandi").value);
+      return "WIFI:T:" + jenis + ";S:" + escapeWifi(nama) + ";P:" + sandi + ";;";
+    }
+
+    function tampilPesan(teks, error) {
+      const p = $("pesan");
+      p.textContent = teks;
+      p.style.color = error ? "#b00020" : "#101018";
+    }
+
+    $("buat").addEventListener("click", () => {
+      const isi = ambilIsi();
+      if (!isi) {
+        tampilPesan("Isi dulu datanya, baru cetak QR.", true);
+        return;
+      }
+      gambarQR(isi, $("warna").value, $("latar").value, logoImg);
+      simpanRiwayat({ jenis: jenisQR, isi: isi, warna: $("warna").value, latar: $("latar").value });
+      $("png").disabled = false;
+      $("pdf").disabled = false;
+      tampilPesan("QR siap diunduh.", false);
+    });
+
+    // ---- logo di tengah QR ----
+    let logoImg = null;
+
+    $("logo").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          logoImg = img;
+          $("hapus-logo").hidden = false;
+          tampilPesan("Logo siap. Klik Cetak tiket QR.", false);
+        };
+        img.onerror = () => tampilPesan("File logo tidak bisa dibaca.", true);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    $("hapus-logo").addEventListener("click", () => {
+      logoImg = null;
+      $("logo").value = "";
+      $("hapus-logo").hidden = true;
+    });
+
+    // ---- gambar QR (dengan logo kalau ada) ----
+    function gambarQR(isi, warna, latar, logo) {
+      const temp = document.createElement("div");
+      new QRCode(temp, {
+        text: isi,
+        width: 512,
+        height: 512,
+        colorDark: warna,
+        colorLight: latar,
+        correctLevel: QRCode.CorrectLevel.H
+      });
+      const asal = temp.querySelector("canvas");
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(asal, 0, 0);
+
+      if (logo) {
+        const s = 110;
+        const x = (512 - s) / 2;
+        ctx.fillStyle = latar;
+        ctx.fillRect(x - 10, x - 10, s + 20, s + 20);
+        const skala = Math.min(s / logo.width, s / logo.height);
+        const w = logo.width * skala;
+        const h = logo.height * skala;
+        ctx.drawImage(logo, (512 - w) / 2, (512 - h) / 2, w, h);
+      }
+
+      $("kanvas").innerHTML = "";
+      $("kanvas").appendChild(c);
+      isiQR = isi;
+    }
+
+    // ---- riwayat (localStorage) ----
+    const KUNCI = "tiketqr-riwayat";
+
+    function bacaRiwayat() {
+      try { return JSON.parse(localStorage.getItem(KUNCI)) || []; }
+      catch (e) { return []; }
+    }
+
+    function simpanRiwayat(item) {
+      const daftar = bacaRiwayat().filter((x) => x.isi !== item.isi);
+      daftar.unshift(item);
+      try { localStorage.setItem(KUNCI, JSON.stringify(daftar.slice(0, 6))); }
+      catch (e) {}
+      tampilRiwayat();
+    }
+
+    function tampilRiwayat() {
+      const wadah = $("riwayat");
+      const daftar = bacaRiwayat();
+      wadah.innerHTML = "";
+      $("riwayat-wrap").hidden = daftar.length === 0;
+      daftar.forEach((item) => {
+        const tombol = document.createElement("button");
+        tombol.className = "chip";
+        const ringkas = item.isi.replace(/\s+/g, " ");
+        tombol.textContent = item.jenis + ": " + (ringkas.length > 22 ? ringkas.slice(0, 22) + "…" : ringkas);
+        tombol.addEventListener("click", () => {
+          jenisQR = item.jenis;
+          gambarQR(item.isi, item.warna, item.latar, null);
+          $("png").disabled = false;
+          $("pdf").disabled = false;
+          tampilPesan("QR dari riwayat dimuat.", false);
+        });
+        wadah.appendChild(tombol);
+      });
+    }
+
+    $("hapus-riwayat").addEventListener("click", () => {
+      try { localStorage.removeItem(KUNCI); } catch (e) {}
+      tampilRiwayat();
+    });
+
+    tampilRiwayat();
+
+    function ambilGambar() {
+      const c = document.querySelector("#kanvas canvas");
+      return c ? c.toDataURL("image/png") : null;
+    }
+
+    $("png").addEventListener("click", () => {
+      const data = ambilGambar();
+      if (!data) return;
+      const a = document.createElement("a");
+      a.href = data;
+      a.download = "tiket-qr.png";
+      a.click();
+      tampilPesan("PNG diunduh.", false);
+    });
+
+    $("pdf").addEventListener("click", () => {
+      const data = ambilGambar();
+      if (!data) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
+      const lebar = doc.internal.pageSize.getWidth();
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(26);
+      doc.text("QR Code", lebar / 2, 30, { align: "center" });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(12);
+      doc.text(jenisQR, lebar / 2, 39, { align: "center" });
+
+      const ukuran = 110;
+      doc.addImage(data, "PNG", (lebar - ukuran) / 2, 52, ukuran, ukuran);
+
+      doc.setFontSize(10);
+      const baris = doc.splitTextToSize(isiQR, 150);
+      doc.text(baris.slice(0, 4), lebar / 2, 175, { align: "center" });
+
+      doc.save("tiket-qr.pdf");
+      tampilPesan("PDF diunduh.", false);
+    });
+  </script>
+</body>
+</html>
